@@ -1,16 +1,14 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { aiUsage } from "@/lib/db/schema";
 import { env } from "@/lib/env";
+import { IP_DAILY_LIMIT, type Quota } from "@/lib/quota";
 
-export const IP_DAILY_LIMIT = 5;
 const DEFAULT_DAILY_LIMIT = 60;
-
-// What's left for one person today. `global`: the day's ceiling for everyone was reached
-export type Quota = { left: number; global: boolean };
 
 export function toQuota(
   ipCount: number,
@@ -70,11 +68,15 @@ export type TakeSearchResult =
   | { status: "quota"; quota: Quota }
   | { status: "error" };
 
+async function requestIpHash(): Promise<string> {
+  return hashIp(ipFromHeaders(await headers()), env("IP_HASH_SALT"));
+}
+
 // Counts one AI search for whoever sent this request. Never throws: if the
 // database fails there is no search, or anyone could spend Groq's whole quota
 export async function takeSearch(): Promise<TakeSearchResult> {
   try {
-    const ipHash = hashIp(ipFromHeaders(await headers()), env("IP_HASH_SALT"));
+    const ipHash = await requestIpHash();
     const count = await addSearch(ipHash);
     if (count === null) {
       return { status: "quota", quota: { left: 0, global: false } };
@@ -89,5 +91,33 @@ export async function takeSearch(): Promise<TakeSearchResult> {
   } catch (error) {
     console.error(error);
     return { status: "error" };
+  }
+}
+
+// For the counter when the page loads: only reads. null if the database fails,
+// and then the counter is hidden
+export async function readQuota(): Promise<Quota | null> {
+  // Outside the try: during the build, Next stops the render here on purpose,
+  // and the catch would log that as a database error
+  await connection();
+  try {
+    const ipHash = await requestIpHash();
+    const [[row], total] = await Promise.all([
+      db()
+        .select({ count: aiUsage.count })
+        .from(aiUsage)
+        .where(
+          and(eq(aiUsage.ipHash, ipHash), eq(aiUsage.day, sql`current_date`)),
+        ),
+      dayTotal(),
+    ]);
+    return toQuota(
+      row?.count ?? 0,
+      total,
+      dailyLimit(process.env.AI_DAILY_LIMIT),
+    );
+  } catch (error) {
+    console.error(error);
+    return null;
   }
 }

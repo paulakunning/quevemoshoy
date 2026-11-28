@@ -95,7 +95,9 @@
     "placeholder": "Algo cortito de misterio, nada de terror",
     "submit": "Revelar series",
     "invalid": "Escribí un pedido de hasta 200 caracteres.",
-    "again": "Preguntar otra cosa"
+    "again": "Preguntar otra cosa",
+    "quota": "{left, plural, one {Te queda # de {max} búsquedas hoy} other {Te quedan # de {max} búsquedas hoy}}",
+    "quotaGlobal": "Hoy no quedan búsquedas para nadie"
   },
   "Chips": {
     "title": "Lo que entendió la bola",

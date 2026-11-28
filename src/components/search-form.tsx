@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { IP_DAILY_LIMIT } from "@/lib/quota";
 import { useSearch } from "./search-provider";
 
 // searchByText checks the same limit on the server
@@ -8,9 +9,11 @@ const MAX_LENGTH = 200;
 
 export function SearchForm() {
   const t = useTranslations("Search");
-  const { text, setText, result, pending, submit, fieldRef } = useSearch();
+  const { text, setText, result, pending, submit, fieldRef, quota } =
+    useSearch();
   const invalid = result?.status === "invalid_input";
-  const canSubmit = text.trim().length > 0 && !pending;
+  const noneLeft = quota?.left === 0;
+  const canSubmit = text.trim().length > 0 && !pending && !noneLeft;
 
   return (
     <form
@@ -32,12 +35,16 @@ export function SearchForm() {
         rows={3}
         maxLength={MAX_LENGTH}
         value={text}
-        disabled={pending}
+        disabled={pending || noneLeft}
         placeholder={t("placeholder")}
         aria-invalid={invalid || undefined}
-        aria-describedby={
-          invalid ? "search-count search-invalid" : "search-count"
-        }
+        aria-describedby={[
+          "search-count",
+          quota && "search-quota",
+          invalid && "search-invalid",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           // Enter sends, Shift+Enter makes a new line. While composing
@@ -53,10 +60,17 @@ export function SearchForm() {
         }}
         className="mt-2 w-full resize-none rounded-2xl border border-border bg-background p-3 text-base placeholder:text-muted-foreground/70 focus:outline-2 focus:outline-ring disabled:opacity-50"
       />
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
         <span id="search-count">
           {text.length}/{MAX_LENGTH}
         </span>
+        {quota && (
+          <span id="search-quota">
+            {quota.global === true && quota.left === 0
+              ? t("quotaGlobal")
+              : t("quota", { left: quota.left, max: IP_DAILY_LIMIT })}
+          </span>
+        )}
       </p>
       {invalid && (
         <p id="search-invalid" className="mt-2 text-sm text-destructive">

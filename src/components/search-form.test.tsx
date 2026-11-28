@@ -2,10 +2,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { searchAction } from "@/app/[locale]/actions";
+import type { Quota } from "@/lib/quota";
 import type { SearchResult } from "@/lib/search";
 import es from "@/messages/es.json";
 import { HomeView } from "./home-view";
-import { SearchProvider } from "./search-provider";
+import { QuotaSync, SearchProvider } from "./search-provider";
 
 // The Server Action is replaced by a fake: each test decides what it answers
 vi.mock("@/app/[locale]/actions", () => ({ searchAction: vi.fn() }));
@@ -14,11 +15,13 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// The provider shows its children (here, the idle home) until there is a result
-function renderHome() {
+// The provider shows its children (here, the idle home) until there is a result.
+// With `quota`, the counter read on the server arrives too, like on the real page
+function renderHome(quota?: Quota | null) {
   render(
     <NextIntlClientProvider locale="es" messages={es}>
       <SearchProvider>
+        {quota !== undefined && <QuotaSync quota={quota} />}
         <HomeView state={{ kind: "idle" }} />
       </SearchProvider>
     </NextIntlClientProvider>,
@@ -130,5 +133,82 @@ describe("SearchProvider", () => {
 
     expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+});
+
+describe("quota counter", () => {
+  it.each([[undefined], [null]])(
+    "is hidden and leaves the field enabled when the server sends %j",
+    (quota) => {
+      renderHome(quota);
+      expect(screen.queryByText(/búsquedas hoy/)).not.toBeInTheDocument();
+      expect(field()).toBeEnabled();
+    },
+  );
+
+  it("says how many searches are left and is read with the field", () => {
+    renderHome({ left: 3, global: false });
+    expect(
+      screen.getByText("Te quedan 3 de 5 búsquedas hoy"),
+    ).toBeInTheDocument();
+    expect(field()).toHaveAccessibleDescription(
+      expect.stringContaining("Te quedan 3 de 5 búsquedas hoy"),
+    );
+  });
+
+  it("uses the singular for the last one", () => {
+    renderHome({ left: 1, global: false });
+    expect(
+      screen.getByText("Te queda 1 de 5 búsquedas hoy"),
+    ).toBeInTheDocument();
+  });
+
+  it("disables the field and the button at 0", () => {
+    renderHome({ left: 0, global: false });
+    expect(
+      screen.getByText("Te quedan 0 de 5 búsquedas hoy"),
+    ).toBeInTheDocument();
+    expect(field()).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it("says nobody has searches left at the global ceiling", () => {
+    renderHome({ left: 0, global: true });
+    expect(
+      screen.getByText("Hoy no quedan búsquedas para nadie"),
+    ).toBeInTheDocument();
+    expect(field()).toBeDisabled();
+  });
+
+  it("goes down with the count a search returns", async () => {
+    vi.mocked(searchAction).mockResolvedValue({
+      status: "ai_error",
+      quota: { left: 4, global: false },
+    });
+    renderHome({ left: 5, global: false });
+    type("misterio");
+    fireEvent.click(submitButton());
+
+    expect(
+      await screen.findByText("Te quedan 4 de 5 búsquedas hoy"),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a search's count over the one read when the page loaded", async () => {
+    vi.mocked(searchAction).mockResolvedValue({
+      status: "ai_error",
+      quota: { left: 2, global: false },
+    });
+    renderHome({ left: 3, global: false });
+    type("misterio");
+    fireEvent.click(submitButton());
+    await screen.findByText("Te quedan 2 de 5 búsquedas hoy");
+
+    // Leaving the result shows the page under it again, with the count it loaded with
+    fireEvent.click(screen.getByRole("link", { name: "Misterio" }));
+
+    expect(
+      screen.getByText("Te quedan 2 de 5 búsquedas hoy"),
+    ).toBeInTheDocument();
   });
 });
