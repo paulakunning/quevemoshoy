@@ -95,7 +95,9 @@
     "placeholder": "Something short and mysterious, no horror",
     "submit": "Reveal shows",
     "invalid": "Write a request of up to 200 characters.",
-    "again": "Ask something else"
+    "again": "Ask something else",
+    "quota": "{left} of {max} searches left today",
+    "quotaGlobal": "No searches left today for anyone"
   },
   "Chips": {
     "title": "What the ball understood",

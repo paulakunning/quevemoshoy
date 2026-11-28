@@ -1,8 +1,9 @@
 import { getLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { HomeView } from "@/components/home-view";
-import { SearchProvider } from "@/components/search-provider";
+import { QuotaSync, SearchProvider } from "@/components/search-provider";
 import { toHomeState, type PillSlug } from "@/lib/home-state";
+import { readQuota } from "@/lib/rate-limit";
 import { discoverShows, type DiscoverQuery } from "@/lib/tmdb/client";
 import { genreFromSlug } from "@/lib/tmdb/genres";
 import { moodFromSlug } from "@/lib/tmdb/moods";
@@ -16,6 +17,11 @@ type Pill = { slug: PillSlug; query: DiscoverQuery; minSeasons?: number };
 export default function Home({ searchParams }: Props) {
   return (
     <SearchProvider>
+      {/* Reading the visitor's IP and the database happens on each visit: inside
+          <Suspense>, the rest of the page doesn't wait for it */}
+      <Suspense fallback={null}>
+        <QuotaFromDb />
+      </Suspense>
       {/* With Cache Components, reading the URL has to happen inside <Suspense> */}
       <Suspense fallback={<HomeView state={{ kind: "idle" }} />}>
         <HomeFromUrl searchParams={searchParams} />
@@ -38,6 +44,10 @@ async function HomeFromUrl({ searchParams }: Pick<Props, "searchParams">) {
       <PillResults pill={pill} />
     </Suspense>
   );
+}
+
+async function QuotaFromDb() {
+  return <QuotaSync quota={await readQuota()} />;
 }
 
 // With both ?genre= and ?mood= in the URL, the genre wins

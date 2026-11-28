@@ -1,7 +1,8 @@
 import type { Locale } from "next-intl";
 import { textToFilters } from "./ai/filters";
 import type { Filters } from "./ai/schemas";
-import { takeSearch, type Quota } from "./rate-limit";
+import type { Quota } from "./quota";
+import { takeSearch } from "./rate-limit";
 import { discoverShows } from "./tmdb/client";
 import { toDiscoverQuery } from "./tmdb/filters";
 import type { ShowSummary } from "./tmdb/shows";

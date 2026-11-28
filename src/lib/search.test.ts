@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { textToFilters } from "./ai/filters";
 import type { Filters } from "./ai/schemas";
-import { takeSearch, type Quota } from "./rate-limit";
+import type { Quota } from "./quota";
+import { takeSearch } from "./rate-limit";
 import { searchByText } from "./search";
 import { discoverShows } from "./tmdb/client";
 import { toDiscoverQuery } from "./tmdb/filters";
