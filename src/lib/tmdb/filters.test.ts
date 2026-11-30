@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FILTER_GENRES, type Filters } from "@/lib/ai/schemas";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
-import { toDiscoverQuery } from "./filters";
+import { genreSlugsFromIds, toDiscoverQuery } from "./filters";
 
 const none: Filters = { include: [], exclude: [], maxRuntime: null };
 
@@ -41,6 +41,13 @@ describe("toDiscoverQuery", () => {
     ],
   ])("turns %s into discover params", (_, filters, query) => {
     expect(toDiscoverQuery(filters)).toEqual(query);
+  });
+});
+
+describe("genreSlugsFromIds", () => {
+  it("turns TMDB genre ids into slugs and skips the ones the AI can't pick", () => {
+    // 10762 is Kids
+    expect(genreSlugsFromIds([9648, 35, 10762])).toEqual(["mystery", "comedy"]);
   });
 });
 

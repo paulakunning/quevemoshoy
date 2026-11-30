@@ -12,6 +12,7 @@ const sherlock: ShowDetail = {
   rating: 8.5,
   posterPath: "/7WTsnHkbA0FaG6R9twfFde0I9hl.jpg",
   overview: "El detective de Conan Doyle, en el Londres de hoy.",
+  genreIds: [],
   genres: ["Crimen", "Drama", "Misterio"],
 };
 

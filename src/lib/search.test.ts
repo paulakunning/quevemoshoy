@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { explainShows } from "./ai/explain";
 import { textToFilters } from "./ai/filters";
 import type { Filters } from "./ai/schemas";
 import type { Quota } from "./quota";
@@ -10,6 +11,7 @@ import type { ShowSummary } from "./tmdb/shows";
 
 // The AI, TMDB and the usage limit are replaced by fakes: each test decides what they answer
 vi.mock("./ai/filters", () => ({ textToFilters: vi.fn() }));
+vi.mock("./ai/explain", () => ({ explainShows: vi.fn() }));
 vi.mock("./tmdb/client", () => ({ discoverShows: vi.fn() }));
 vi.mock("./rate-limit", () => ({ takeSearch: vi.fn() }));
 
@@ -26,8 +28,19 @@ const shows: ShowSummary[] = [
     rating: 8.4,
     posterPath: null,
     overview: "",
+    genreIds: [],
+  },
+  {
+    id: 2,
+    name: "Monk",
+    year: 2002,
+    rating: 7.9,
+    posterPath: null,
+    overview: "",
+    genreIds: [],
   },
 ];
+const why = "Un detective obsesivo que cierra un caso por episodio.";
 const quota: Quota = { left: 4, global: false };
 
 beforeEach(() => {
@@ -39,14 +52,37 @@ beforeEach(() => {
     tokens: 100,
   });
   vi.mocked(discoverShows).mockResolvedValue({ status: "ok", shows });
+  // The AI picks only Monk
+  vi.mocked(explainShows).mockResolvedValue({
+    status: "ok",
+    picks: [{ id: 2, why }],
+    tokens: 200,
+  });
 });
 
 describe("searchByText", () => {
-  it("trims the text and returns the shows, the filters and the quota", async () => {
+  it("trims the text and returns the ranked shows, the filters and the quota", async () => {
     const result = await searchByText("  misterio  ", "es");
 
     expect(textToFilters).toHaveBeenCalledWith("misterio");
-    expect(result).toEqual({ status: "ok", shows, filters, quota });
+    expect(explainShows).toHaveBeenCalledWith("misterio", shows, "es");
+    expect(result).toEqual({
+      status: "ok",
+      shows: [{ ...shows[1], why }, shows[0]],
+      filters,
+      quota,
+    });
+  });
+
+  it("returns the same shows without reasons when the explanation fails", async () => {
+    vi.mocked(explainShows).mockResolvedValue({ status: "error" });
+
+    expect(await searchByText("misterio", "es")).toEqual({
+      status: "ok",
+      shows,
+      filters,
+      quota,
+    });
   });
 
   it("searches TMDB with the filters and the language", async () => {
@@ -116,6 +152,7 @@ describe("searchByText", () => {
       filters,
       quota,
     });
+    expect(explainShows).not.toHaveBeenCalled();
   });
 
   it("returns error with the quota when TMDB fails", async () => {

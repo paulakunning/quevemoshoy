@@ -1,16 +1,17 @@
 import type { Locale } from "next-intl";
+import { explainShows } from "./ai/explain";
 import { textToFilters } from "./ai/filters";
+import { rankShows, type RankedShow } from "./ai/rank";
 import type { Filters } from "./ai/schemas";
 import type { Quota } from "./quota";
 import { takeSearch } from "./rate-limit";
 import { discoverShows } from "./tmdb/client";
 import { toDiscoverQuery } from "./tmdb/filters";
-import type { ShowSummary } from "./tmdb/shows";
 
 // Every search that got counted says how many are left. `error` only lacks it
 // when the database is the one that failed
 export type SearchResult =
-  | { status: "ok"; shows: ShowSummary[]; filters: Filters; quota: Quota }
+  | { status: "ok"; shows: RankedShow[]; filters: Filters; quota: Quota }
   | { status: "no_results"; filters: Filters; quota: Quota }
   | { status: "quota"; quota: Quota }
   | { status: "invalid_input" }
@@ -40,7 +41,13 @@ export async function searchByText(
 
   const result = await discoverShows(toDiscoverQuery(ai.filters), locale);
   if (result.status === "ok") {
-    return { status: "ok", shows: result.shows, filters: ai.filters, quota };
+    // If the explanation fails, the same shows go out without reasons: it never turns ok into an error
+    const explained = await explainShows(trimmed, result.shows, locale);
+    const shows =
+      explained.status === "ok"
+        ? rankShows(result.shows, explained.picks)
+        : result.shows;
+    return { status: "ok", shows, filters: ai.filters, quota };
   }
   if (result.status === "no_results") {
     return { status: "no_results", filters: ai.filters, quota };

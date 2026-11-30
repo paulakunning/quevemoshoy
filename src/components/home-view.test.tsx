@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import type { Filters } from "@/lib/ai/schemas";
+import type { RankedShow } from "@/lib/ai/rank";
 import type { HomeState } from "@/lib/home-state";
 import type { ShowSummary } from "@/lib/tmdb/shows";
 import es from "@/messages/es.json";
@@ -30,6 +31,7 @@ const shows: ShowSummary[] = [
     rating: 8.4,
     posterPath: "/zZEndCRk5mWKw7LB9kAAO4LcgRh.jpg",
     overview: "Patrick Jane, ex médium, trabaja de asesor para la policía.",
+    genreIds: [],
   },
   {
     id: 1695,
@@ -38,6 +40,7 @@ const shows: ShowSummary[] = [
     rating: 7.9,
     posterPath: "/3axGMbUecXXOPSeG47v2i9wK5y5.jpg",
     overview: "Un ex policía obsesivo resuelve los casos más complicados.",
+    genreIds: [],
   },
   {
     id: 873,
@@ -46,6 +49,7 @@ const shows: ShowSummary[] = [
     rating: 8.1,
     posterPath: "/10AFO1tXhQWXrqPyyeSzk3E2ciu.jpg",
     overview: "Un detective desaliñado al que todos subestiman.",
+    genreIds: [],
   },
   {
     id: 19885,
@@ -54,6 +58,7 @@ const shows: ShowSummary[] = [
     rating: 8.5,
     posterPath: "/7WTsnHkbA0FaG6R9twfFde0I9hl.jpg",
     overview: "El detective de Conan Doyle, en el Londres de hoy.",
+    genreIds: [],
   },
   {
     id: 78191,
@@ -62,6 +67,7 @@ const shows: ShowSummary[] = [
     rating: 8,
     posterPath: "/30vdq2GJKUgYW3utQnXDOiE6tvn.jpg",
     overview: "Un hombre encantador y obsesivo se mete en vidas ajenas.",
+    genreIds: [],
   },
 ];
 
@@ -146,6 +152,7 @@ describe("HomeView", () => {
         rating: 7,
         posterPath: null,
         overview: "",
+        genreIds: [],
       };
       renderView({ kind: "results", pill: "mystery", shows: [show] });
 
@@ -161,6 +168,7 @@ describe("HomeView", () => {
         rating: null,
         posterPath: null,
         overview: "Una serie de prueba sin calificación.",
+        genreIds: [],
       };
       renderView({ kind: "results", pill: "mystery", shows: [show] });
       expect(screen.queryByText("Puntaje en TMDB:")).not.toBeInTheDocument();
@@ -174,6 +182,7 @@ describe("HomeView", () => {
         rating: 7,
         posterPath: null,
         overview: "Una serie de prueba.",
+        genreIds: [],
       };
       renderView({ kind: "results", pill: "mystery", shows: [show] });
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
@@ -242,6 +251,51 @@ describe("HomeView", () => {
       for (const link of screen.getAllByRole("link")) {
         expect(link).not.toHaveAttribute("aria-current");
       }
+    });
+
+    // A text search where the AI explained only the show at `index`
+    function withWhy(index: number, why: string): RankedShow[] {
+      return shows.map((show, i) => (i === index ? { ...show, why } : show));
+    }
+
+    it("shows the reason instead of the overview for the first show", () => {
+      renderView({
+        kind: "results",
+        shows: withWhy(
+          0,
+          "Un ex médium que resuelve crímenes leyendo a la gente.",
+        ),
+        filters,
+      });
+      expect(
+        screen.getByText(
+          "Un ex médium que resuelve crímenes leyendo a la gente.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "Patrick Jane, ex médium, trabaja de asesor para la policía.",
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the reason instead of the overview in a card, and the overview in the rest", () => {
+      renderView({
+        kind: "results",
+        shows: withWhy(1, "Un caso cerrado por episodio, con mucho humor."),
+        filters,
+      });
+      expect(
+        screen.getByText("Un caso cerrado por episodio, con mucho humor."),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "Un ex policía obsesivo resuelve los casos más complicados.",
+        ),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText("Un detective desaliñado al que todos subestiman."),
+      ).toBeInTheDocument();
     });
 
     it("shows no chips when the ball understood nothing", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtersSchema } from "./schemas";
+import { filtersSchema, picksSchema } from "./schemas";
 
 describe("filtersSchema", () => {
   it.each([
@@ -28,5 +28,25 @@ describe("filtersSchema", () => {
     ["an object without exclude", { include: [], maxRuntime: null }],
   ])("rejects %s", (_, filters) => {
     expect(filtersSchema.safeParse(filters).success).toBe(false);
+  });
+});
+
+describe("picksSchema", () => {
+  const pick = { id: 19885, why: "Casos cortos de detectives." };
+
+  it("accepts up to 5 picks", () => {
+    const picks = { picks: [1, 2, 3, 4, 5].map((id) => ({ ...pick, id })) };
+    expect(picksSchema.parse(picks)).toEqual(picks);
+  });
+
+  it.each([
+    ["6 picks", { picks: [1, 2, 3, 4, 5, 6].map((id) => ({ ...pick, id })) }],
+    [
+      "a reason of 201 characters",
+      { picks: [{ ...pick, why: "a".repeat(201) }] },
+    ],
+    ["an empty reason", { picks: [{ ...pick, why: "" }] }],
+  ])("rejects %s", (_, picks) => {
+    expect(picksSchema.safeParse(picks).success).toBe(false);
   });
 });

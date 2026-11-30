@@ -1,9 +1,9 @@
+import type { RankedShow } from "@/lib/ai/rank";
 import type { Filters } from "@/lib/ai/schemas";
 import type { SearchResult } from "@/lib/search";
 import type { DiscoverResult } from "@/lib/tmdb/client";
 import type { GenreSlug } from "@/lib/tmdb/genres";
 import type { MoodSlug } from "@/lib/tmdb/moods";
-import type { ShowSummary } from "@/lib/tmdb/shows";
 
 // A pill is a genre or a mood; their slugs never repeat
 export type PillSlug = GenreSlug | MoodSlug;
@@ -18,7 +18,7 @@ export type HomeState =
   | {
       kind: "results";
       pill?: PillSlug;
-      shows: ShowSummary[];
+      shows: RankedShow[];
       filters?: Filters;
     }
   | { kind: "empty"; pill?: PillSlug }

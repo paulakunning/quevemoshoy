@@ -8,6 +8,7 @@ export type TmdbShow = {
   vote_average?: number;
   vote_count?: number;
   overview?: string;
+  genre_ids?: number[];
 };
 
 // What TMDB sends for GET /tv/{id}
@@ -24,6 +25,7 @@ export type ShowSummary = {
   rating: number | null;
   posterPath: string | null;
   overview: string;
+  genreIds: number[];
 };
 
 export type ShowDetail = ShowSummary & { genres: string[] };
@@ -41,6 +43,7 @@ export function toShowSummary(raw: TmdbShow): ShowSummary {
         : null,
     posterPath: raw.poster_path,
     overview: raw.overview ?? "",
+    genreIds: raw.genre_ids ?? [],
   };
 }
 
