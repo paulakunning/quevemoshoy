@@ -1,4 +1,8 @@
-import type { FilterGenre, Filters } from "@/lib/ai/schemas";
+import {
+  FILTER_GENRES,
+  type FilterGenre,
+  type Filters,
+} from "@/lib/ai/schemas";
 import type { DiscoverQuery } from "./client";
 
 // TV genre IDs from TMDB; horror and romance only exist as keywords for TV
@@ -55,4 +59,14 @@ function toParams(
     if (ids.length > 0) params[`${prefix}_${kind}`] = ids.join(",");
   }
   return params;
+}
+
+// The way back: [9648, 35] → ["mystery", "comedy"].
+// TMDB genres the AI can't pick (Kids, News, Soap, Talk) are skipped
+export function genreSlugsFromIds(ids: number[]): FilterGenre[] {
+  return ids.flatMap((id) =>
+    FILTER_GENRES.filter(
+      (slug) => TMDB_IDS[slug].kind === "genres" && TMDB_IDS[slug].id === id,
+    ),
+  );
 }

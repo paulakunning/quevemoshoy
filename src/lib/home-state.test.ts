@@ -11,6 +11,7 @@ const shows: ShowSummary[] = [
     rating: 8.5,
     posterPath: "/7WTsnHkbA0FaG6R9twfFde0I9hl.jpg",
     overview: "A modern update of the famous detective.",
+    genreIds: [],
   },
 ];
 

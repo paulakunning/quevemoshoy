@@ -32,7 +32,15 @@ describe("toShowSummary", () => {
       rating: 8.5,
       posterPath: "/x.jpg",
       overview: "Una versión moderna del detective Sherlock Holmes.",
+      genreIds: [],
     });
+  });
+
+  it("keeps the genre ids, or none when they are missing", () => {
+    expect(toShowSummary({ ...sherlock, genre_ids: [18] }).genreIds).toEqual([
+      18,
+    ]);
+    expect(toShowSummary(sherlock).genreIds).toEqual([]);
   });
 
   it("has no year when first_air_date is missing or empty", () => {

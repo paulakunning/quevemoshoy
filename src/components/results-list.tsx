@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { Link } from "@/i18n/navigation";
+import type { RankedShow } from "@/lib/ai/rank";
 import type { Filters } from "@/lib/ai/schemas";
-import type { ShowSummary } from "@/lib/tmdb/shows";
+import { cn } from "@/lib/utils";
 import { Chips } from "./chips";
 import { AskAgainButton } from "./search-form";
 import { ShowCard, ShowMeta } from "./show-card";
@@ -14,7 +15,7 @@ export function ResultsList({
   shows,
   filters,
 }: {
-  shows: ShowSummary[];
+  shows: RankedShow[];
   filters?: Filters;
 }) {
   const t = useTranslations("Show");
@@ -30,8 +31,14 @@ export function ResultsList({
         <p className="mt-1 flex justify-center gap-3 text-sm text-muted-foreground">
           <ShowMeta show={top} />
         </p>
-        <p className="mx-auto mt-3 line-clamp-4 max-w-sm text-lg leading-snug text-muted-foreground">
-          {top.overview || t("noOverview")}
+        {/* The AI's reason replaces the overview: whole and in the normal color */}
+        <p
+          className={cn(
+            "mx-auto mt-3 max-w-sm text-lg leading-snug",
+            !top.why && "line-clamp-4 text-muted-foreground",
+          )}
+        >
+          {top.why || top.overview || t("noOverview")}
         </p>
         <Link
           href={`/shows/${top.id}`}

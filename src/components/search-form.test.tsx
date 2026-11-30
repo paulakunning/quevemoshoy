@@ -119,6 +119,7 @@ describe("SearchProvider", () => {
           rating: 8.4,
           posterPath: null,
           overview: "",
+          genreIds: [],
         },
       ],
       filters: { include: ["mystery"], exclude: [], maxRuntime: null },

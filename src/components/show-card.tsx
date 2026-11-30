@@ -1,7 +1,9 @@
 import { useFormatter, useTranslations } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
+import type { RankedShow } from "@/lib/ai/rank";
 import { posterUrl, type ShowSummary } from "@/lib/tmdb/shows";
+import { cn } from "@/lib/utils";
 
 // Year and rating; each one is left out when TMDB doesn't have it
 export function ShowMeta({ show }: { show: ShowSummary }) {
@@ -22,7 +24,7 @@ export function ShowMeta({ show }: { show: ShowSummary }) {
   );
 }
 
-export function ShowCard({ show, rank }: { show: ShowSummary; rank: number }) {
+export function ShowCard({ show, rank }: { show: RankedShow; rank: number }) {
   const t = useTranslations("Show");
 
   return (
@@ -53,8 +55,13 @@ export function ShowCard({ show, rank }: { show: ShowSummary; rank: number }) {
         <p className="mt-1 flex gap-3 text-sm text-muted-foreground">
           <ShowMeta show={show} />
         </p>
-        <p className="mt-2 line-clamp-3 text-[15px] leading-snug text-muted-foreground">
-          {show.overview || t("noOverview")}
+        <p
+          className={cn(
+            "mt-2 text-[15px] leading-snug",
+            !show.why && "line-clamp-3 text-muted-foreground",
+          )}
+        >
+          {show.why || show.overview || t("noOverview")}
         </p>
       </div>
     </Link>
