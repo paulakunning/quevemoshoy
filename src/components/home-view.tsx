@@ -36,11 +36,13 @@ export function HomeView({ state }: { state: HomeState }) {
       lines={[t(`Ball.${ballWords}.top`), t(`Ball.${ballWords}.bottom`)]}
     />
   ) : (
-    // While a pill loads, the start stays still and only the ball thinks
+    // While waiting, the start stays still and only the ball pulses. The reveal
+    // waits for the results: each state mounts a new ball, so an animation
+    // started here would play again when they arrive
     <Ball
       state={
         state.kind === "loading" || state.kind === "thinking"
-          ? "thinking"
+          ? "loading"
           : "idle"
       }
     />
@@ -64,7 +66,10 @@ export function HomeView({ state }: { state: HomeState }) {
             shows={shows}
             filters={state.filters}
           />
-          <Pills active={pill} />
+          {/* They come in with the show, so they don't move while the ball reveals */}
+          <div className="deal">
+            <Pills active={pill} />
+          </div>
         </>
       ) : (
         // One column on a phone; from lg, the ball on the left and the rest on the right

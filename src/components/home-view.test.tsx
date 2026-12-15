@@ -220,12 +220,13 @@ describe("HomeView", () => {
   });
 
   describe("loading", () => {
-    // Only the ball thinks: the page doesn't change under it
+    // Only the ball pulses: the page doesn't change under it. The 8 stays,
+    // so the reveal (8 out, "?", poster) plays once, when the results arrive
     it("looks like the start: title, form and the pill marked", () => {
       const { container } = renderView({ kind: "loading", pill: "mystery" });
       expect(container.querySelector("[data-ball]")).toHaveAttribute(
         "data-ball",
-        "thinking",
+        "loading",
       );
       expect(container.querySelector(".animate-pulse")).toBeNull();
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
@@ -397,7 +398,11 @@ describe("HomeView", () => {
     });
 
     it("shows neither results nor a message while thinking", () => {
-      renderView({ kind: "thinking" });
+      const { container } = renderView({ kind: "thinking" });
+      expect(container.querySelector("[data-ball]")).toHaveAttribute(
+        "data-ball",
+        "loading",
+      );
       expect(
         screen.queryByRole("heading", { level: 2 }),
       ).not.toBeInTheDocument();
