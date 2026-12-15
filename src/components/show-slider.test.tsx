@@ -59,6 +59,12 @@ describe("ShowSlider", () => {
     ).toHaveAttribute("aria-current", "true");
   });
 
+  // However fast the results came, the ball shows its "?" before the poster
+  it("shows the ball's question mark as part of the reveal", () => {
+    renderSlider();
+    expect(screen.getByText("?")).toBeInTheDocument();
+  });
+
   it("goes to the next show and back around", () => {
     renderSlider();
     fireEvent.click(next());

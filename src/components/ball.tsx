@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 type BallProps =
-  | { state: "idle" | "loading" | "thinking" }
+  | { state: "idle" | "loading" }
   // All the posters are stacked in the window and only `current` shows,
   // so moving to another show doesn't wait for its image
   | { state: "revealed"; posters: (string | undefined)[]; current: number }
@@ -17,7 +17,11 @@ export function Ball(props: BallProps) {
         <div className="ball" data-ball={props.state}>
           <div className="face-8 font-sans">8</div>
           {props.state === "revealed" && (
+            // The reveal: the 8 goes, the "?" tumbles for a moment, the poster rises.
+            // It plays whole every time, however fast the results came
             <div className="window">
+              <div className="swirl" />
+              <Die />
               <div className="posters">
                 {props.posters.map(
                   (src, index) =>
@@ -39,12 +43,9 @@ export function Ball(props: BallProps) {
               <div className="flash" />
             </div>
           )}
-          {(props.state === "thinking" || props.state === "message") && (
+          {props.state === "message" && (
             <div className="window">
-              {props.state === "thinking" && <div className="swirl" />}
-              <Die
-                lines={props.state === "message" ? props.lines : undefined}
-              />
+              <Die lines={props.lines} />
             </div>
           )}
         </div>
@@ -53,7 +54,7 @@ export function Ball(props: BallProps) {
   );
 }
 
-// The triangle floating in the window: "?" while thinking, two words for a message
+// The triangle floating in the window: "?" in the reveal, two words for a message
 function Die({ lines }: { lines?: [string, string] }) {
   return (
     <svg className="die" viewBox="0 0 100 90">
