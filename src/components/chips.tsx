@@ -19,11 +19,14 @@ export function Chips({ filters }: { filters: Filters }) {
   if (chips.length === 0) return null;
 
   return (
-    <section aria-labelledby="chips-title" className="deal mt-6 text-center">
+    <section
+      aria-labelledby="chips-title"
+      className="mt-6 text-center lg:text-left"
+    >
       <p id="chips-title" className="text-sm text-muted-foreground">
         {t("Chips.title")}
       </p>
-      <ul className="mt-2 flex flex-wrap justify-center gap-2">
+      <ul className="mt-2 flex flex-wrap justify-center gap-2 lg:justify-start">
         {chips.map((chip, index) => (
           <li
             key={index}

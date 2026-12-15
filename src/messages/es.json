@@ -117,5 +117,13 @@
       "top": "PREGUNTÁ",
       "bottom": "MAÑANA"
     }
+  },
+  "Slider": {
+    "prev": "Serie anterior",
+    "next": "Serie siguiente",
+    "pick": "Ver la {rank}: {name}",
+    "current": "{rank} de {count}: {name}",
+    "picker": "Elegí una serie",
+    "kicker": "{count, plural, one {La bola vio una serie para vos} other {La bola vio # series para vos}}"
   }
 }

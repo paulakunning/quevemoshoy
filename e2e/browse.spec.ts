@@ -12,7 +12,12 @@ test("pill → results → detail", async ({ page }) => {
     page.getByRole("link", { name: "Misterio", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(/1\s*\S/);
-  await expect(page.getByRole("listitem")).toHaveCount(4);
+  await expect(
+    page.getByRole("group", { name: "Elegí una serie" }).getByRole("button"),
+  ).toHaveCount(5);
+
+  await page.getByRole("button", { name: "Serie siguiente" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(/2\s*\S/);
 
   await page.getByRole("link", { name: "Ver detalle" }).click();
 
@@ -31,7 +36,9 @@ test("mood pill → results", async ({ page }) => {
     page.getByRole("link", { name: "Para engancharme", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(/1\s*\S/);
-  await expect(page.getByRole("listitem")).toHaveCount(4);
+  await expect(
+    page.getByRole("group", { name: "Elegí una serie" }).getByRole("button"),
+  ).toHaveCount(5);
 });
 
 test("language switch keeps the genre", async ({ page }) => {
