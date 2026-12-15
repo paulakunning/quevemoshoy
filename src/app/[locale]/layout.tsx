@@ -44,7 +44,7 @@ export default async function LocaleLayout({
     >
       <body>
         <NextIntlClientProvider>
-          <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
+          <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 lg:max-w-[1184px] lg:px-8">
             <SiteHeader />
             <main className="flex-1">{children}</main>
             <SiteFooter />

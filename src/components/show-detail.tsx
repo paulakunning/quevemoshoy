@@ -12,7 +12,7 @@ export function ShowDetailView({ show }: { show: ShowDetail }) {
   const t = useTranslations("Show");
 
   return (
-    <article className="pb-10 text-center">
+    <article className="mx-auto w-full max-w-md pb-10 text-center">
       {show.posterPath ? (
         <Image
           src={posterUrl(show.posterPath, "w500")}

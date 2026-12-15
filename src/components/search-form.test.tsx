@@ -147,6 +147,17 @@ describe("quota counter", () => {
     },
   );
 
+  // So the line arriving late doesn't push the rest of the page
+  it("keeps a place for the count before the server answers", () => {
+    renderHome();
+    const place = document.getElementById("search-quota");
+    expect(place).toBeInTheDocument();
+    expect(place).toBeEmptyDOMElement();
+    expect(field().getAttribute("aria-describedby")).not.toContain(
+      "search-quota",
+    );
+  });
+
   it("says how many searches are left and is read with the field", () => {
     renderHome({ left: 3, global: false });
     expect(

@@ -2,11 +2,14 @@ import Image from "next/image";
 
 type BallProps =
   | { state: "idle" | "loading" | "thinking" }
-  | { state: "revealed"; posterUrl?: string }
+  // All the posters are stacked in the window and only `current` shows,
+  // so moving to another show doesn't wait for its image
+  | { state: "revealed"; posters: (string | undefined)[]; current: number }
   | { state: "message"; lines: [string, string] };
 
 // Decoration only (aria-hidden): what it shows is also said in text on the page.
-// The looks and the animations live in globals.css, keyed on `data-ball`
+// The looks and the animations live in globals.css, keyed on `data-ball`;
+// its size is --ball-size, which depends on the screen and the home state
 export function Ball(props: BallProps) {
   return (
     <div className="ball-wrap" aria-hidden="true">
@@ -15,16 +18,24 @@ export function Ball(props: BallProps) {
           <div className="face-8 font-sans">8</div>
           {props.state === "revealed" && (
             <div className="window">
-              {props.posterUrl && (
-                <Image
-                  src={props.posterUrl}
-                  alt=""
-                  fill
-                  sizes="280px"
-                  preload
-                  className="win-poster"
-                />
-              )}
+              <div className="posters">
+                {props.posters.map(
+                  (src, index) =>
+                    src && (
+                      <Image
+                        key={index}
+                        src={src}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 350px, 170px"
+                        preload={index === 0}
+                        draggable={false}
+                        data-current={index === props.current}
+                        className="win-poster"
+                      />
+                    ),
+                )}
+              </div>
               <div className="flash" />
             </div>
           )}

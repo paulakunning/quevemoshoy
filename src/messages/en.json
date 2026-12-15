@@ -117,5 +117,13 @@
       "top": "ASK",
       "bottom": "TOMORROW"
     }
+  },
+  "Slider": {
+    "prev": "Previous show",
+    "next": "Next show",
+    "pick": "Show {rank}: {name}",
+    "current": "{rank} of {count}: {name}",
+    "picker": "Pick a show",
+    "kicker": "{count, plural, one {The ball saw one show for you} other {The ball saw # shows for you}}"
   }
 }

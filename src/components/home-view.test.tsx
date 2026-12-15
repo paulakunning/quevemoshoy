@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import type { Filters } from "@/lib/ai/schemas";
@@ -106,15 +106,43 @@ describe("HomeView", () => {
       const detailLink = screen.getByRole("link", { name: "Ver detalle" });
       expect(detailLink).toHaveAttribute("href", "/es/shows/5920");
     });
-    it("lists the other four shows", () => {
+    it("lets you pick any of the five shows", () => {
       renderView({ kind: "results", pill: "mystery", shows });
-      const otherShowsList = screen.getByRole("list");
-      const otherShowsItems = within(otherShowsList).getAllByRole("listitem");
-      expect(otherShowsItems).toHaveLength(4);
-      expect(otherShowsItems[0]).toHaveTextContent("Monk");
-      expect(otherShowsItems[1]).toHaveTextContent("Colombo");
-      expect(otherShowsItems[2]).toHaveTextContent("Sherlock");
-      expect(otherShowsItems[3]).toHaveTextContent("You");
+      const picker = screen.getByRole("group", { name: "Elegí una serie" });
+      const buttons = within(picker).getAllByRole("button");
+      expect(
+        buttons.map((button) => button.getAttribute("aria-label")),
+      ).toEqual([
+        "Ver la 1: El mentalista",
+        "Ver la 2: Monk",
+        "Ver la 3: Colombo",
+        "Ver la 4: Sherlock",
+        "Ver la 5: You",
+      ]);
+    });
+
+    it("starts over on the first show when new results arrive", () => {
+      const { rerender } = renderView({
+        kind: "results",
+        pill: "mystery",
+        shows,
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Ver la 3: Colombo" }),
+      );
+      const others = [...shows].reverse();
+      rerender(
+        <NextIntlClientProvider locale="es" messages={es}>
+          <SearchProvider>
+            <HomeView
+              state={{ kind: "results", pill: "drama", shows: others }}
+            />
+          </SearchProvider>
+        </NextIntlClientProvider>,
+      );
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+        "1 You",
+      );
     });
     it("announces how many shows there are and which is the first", () => {
       renderView({ kind: "results", pill: "mystery", shows });
@@ -174,7 +202,7 @@ describe("HomeView", () => {
       expect(screen.queryByText("Puntaje en TMDB:")).not.toBeInTheDocument();
     });
 
-    it("shows no list when there is only one show", () => {
+    it("shows no picker when there is only one show", () => {
       const show: ShowSummary = {
         id: 1,
         name: "Serie de prueba",
@@ -185,11 +213,31 @@ describe("HomeView", () => {
         genreIds: [],
       };
       renderView({ kind: "results", pill: "mystery", shows: [show] });
-      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("group", { name: "Elegí una serie" }),
+      ).not.toBeInTheDocument();
     });
   });
 
   describe("loading", () => {
+    // Only the ball thinks: the page doesn't change under it
+    it("looks like the start: title, form and the pill marked", () => {
+      const { container } = renderView({ kind: "loading", pill: "mystery" });
+      expect(container.querySelector("[data-ball]")).toHaveAttribute(
+        "data-ball",
+        "thinking",
+      );
+      expect(container.querySelector(".animate-pulse")).toBeNull();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "¿Qué vemos hoy?",
+      );
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Misterio" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
+
     it("announces that the ball is thinking", () => {
       renderView({ kind: "loading", pill: "mystery" });
       expect(screen.getByRole("status")).toHaveTextContent(
@@ -279,12 +327,13 @@ describe("HomeView", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("shows the reason instead of the overview in a card, and the overview in the rest", () => {
+    it("shows the reason instead of the overview for another show, and the overview in the rest", () => {
       renderView({
         kind: "results",
         shows: withWhy(1, "Un caso cerrado por episodio, con mucho humor."),
         filters,
       });
+      fireEvent.click(screen.getByRole("button", { name: "Serie siguiente" }));
       expect(
         screen.getByText("Un caso cerrado por episodio, con mucho humor."),
       ).toBeInTheDocument();
@@ -293,6 +342,7 @@ describe("HomeView", () => {
           "Un ex policía obsesivo resuelve los casos más complicados.",
         ),
       ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Serie siguiente" }));
       expect(
         screen.getByText("Un detective desaliñado al que todos subestiman."),
       ).toBeInTheDocument();
